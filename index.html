@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Rail Traffic Near Crozet, VA — FRA Crossing Inventory (2025)</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" />
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<style>
+  html, body { margin:0; padding:0; height:100%; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  #map { position:absolute; top:0; bottom:0; left:0; right:0; }
+  .panel {
+    position:absolute; top:12px; left:12px; z-index:1000; max-width:320px;
+    background:rgba(255,255,255,0.95); border-radius:10px; padding:14px 16px;
+    box-shadow:0 2px 12px rgba(0,0,0,0.25); font-size:13px; line-height:1.45; color:#1a1a1a;
+  }
+  .panel h1 { font-size:16px; margin:0 0 6px; }
+  .panel p { margin:6px 0; }
+  .legend {
+    position:absolute; bottom:18px; left:12px; z-index:1000;
+    background:rgba(255,255,255,0.95); border-radius:10px; padding:10px 14px;
+    box-shadow:0 2px 12px rgba(0,0,0,0.25); font-size:12px; color:#1a1a1a;
+  }
+  .legend .row { display:flex; align-items:center; margin:4px 0; }
+  .dot { width:14px; height:14px; border-radius:50%; margin-right:8px; border:1px solid rgba(0,0,0,0.35); }
+  .swatch-nm { background:#2b7bba; }
+  .swatch-wa { background:#e6543c; }
+  .leaflet-popup-content { font-size:12.5px; line-height:1.4; }
+  .leaflet-popup-content b { font-size:13.5px; }
+  .tag { display:inline-block; padding:1px 6px; border-radius:4px; font-size:11px; color:#fff; }
+  .tag-nm { background:#2b7bba; }
+  .tag-wa { background:#e6543c; }
+</style>
+</head>
+<body>
+<div id="map"></div>
+
+<div class="panel">
+  <h1>Rail traffic near Crozet, VA</h1>
+  <p>FRA Highway-Rail Crossing Inventory, <b>records revised in 2025 only</b>. Marker size = through trains per day (daylight + nighttime).</p>
+  <p><span class="tag tag-nm">North Mountain Sub</span> — the line <b>through Crozet</b> (CSX/Buckingham Branch, Amtrak <i>Cardinal</i>). ~4–9 through trains/day.</p>
+  <p><span class="tag tag-wa">Washington Sub</span> — a <b>separate, busier line ~10 mi south</b> of Crozet. ~21 through + 6 switching + 2 passenger/day.</p>
+  <p style="color:#555;">The heavy traffic is <b>not</b> on the Crozet line. Click any dot for details.</p>
+</div>
+
+<div class="legend">
+  <div class="row"><span class="dot swatch-nm"></span> North Mountain Sub (Crozet line)</div>
+  <div class="row"><span class="dot swatch-wa"></span> Washington Sub (line to the south)</div>
+  <div class="row" style="margin-top:6px; color:#555;">Bigger dot = more trains/day</div>
+</div>
+
+<script>
+// FRA Crossing Inventory records, revised 2025 only.
+// thru = daylight + nighttime through trains/day; sw = switching; pass = passenger trains/day
+var crossings = [
+  // ---- North Mountain Subdivision (the line through Crozet) ----
+  {name:"Gillums Ridge Rd", sub:"nm", mp:"191.42", lat:38.059786, lon:-78.642973, day:2, night:2, sw:0, pass:0, rev:"2025-10-01"},
+  {name:"Private crossing (MP 193.89)", sub:"nm", mp:"193.89", lat:38.068863, lon:-78.684174, day:3, night:2, sw:0, pass:0, rev:"2025-08-04"},
+  {name:"Union Mission Ln", sub:"nm", mp:"194.13", lat:38.068834, lon:-78.688589, day:5, night:4, sw:0, pass:0, rev:"2025-07-31"},
+  {name:"Private crossing (MP 195.66)", sub:"nm", mp:"195.66", lat:38.077106, lon:-78.713256, day:5, night:4, sw:0, pass:1, rev:"2025-08-01"},
+  {name:"Lane Town Rd", sub:"nm", mp:"195.85", lat:38.077334, lon:-78.716741, day:3, night:2, sw:0, pass:0, rev:"2025-10-01"},
+  {name:"Jarmans Gap Rd", sub:"nm", mp:"197.77", lat:38.072198, lon:-78.748328, day:3, night:2, sw:0, pass:0, rev:"2025-10-01"},
+  {name:"Twin Pine Rd", sub:"nm", mp:"197.98", lat:38.070325, lon:-78.751396, day:5, night:4, sw:0, pass:0, rev:"2025-07-31"},
+  {name:"Beagle Gap Rd", sub:"nm", mp:"198.64", lat:38.062439, lon:-78.758506, day:5, night:4, sw:0, pass:1, rev:"2025-08-01"},
+  // ---- Washington Subdivision (separate line, ~10 mi south) ----
+  {name:"Private Rd (MP 115.79)", sub:"wa", mp:"115.790", lat:38.0117702, lon:-78.5520919, day:8, night:13, sw:6, pass:2, rev:"2025-06-13"},
+  {name:"Townley Ln", sub:"wa", mp:"120.280", lat:37.966967, lon:-78.6058167, day:8, night:13, sw:6, pass:2, rev:"2025-06-07"},
+  {name:"Private Rd (MP 121.43)", sub:"wa", mp:"121.430", lat:37.954748, lon:-78.619911, day:8, night:13, sw:6, pass:2, rev:"2025-06-06"},
+  {name:"Private Rd (MP 121.81)", sub:"wa", mp:"121.810", lat:37.951003, lon:-78.625068, day:8, night:13, sw:6, pass:2, rev:"2025-06-07"},
+  {name:"Wild Deer Ln", sub:"wa", mp:"123.120", lat:37.936707, lon:-78.640522, day:8, night:13, sw:6, pass:2, rev:"2025-06-06"},
+  {name:"Laird Ln", sub:"wa", mp:"123.320", lat:37.934179, lon:-78.64254, day:8, night:13, sw:6, pass:2, rev:"2025-06-06"},
+  {name:"Private crossing (MP 124.54)", sub:"wa", mp:"124.542", lat:37.919047, lon:-78.654531, day:8, night:13, sw:6, pass:6, rev:"2025-06-13"},
+  {name:"School House Rd", sub:"wa", mp:"128.520", lat:37.884008, lon:-78.710615, day:8, night:13, sw:6, pass:2, rev:"2025-06-07"}
+];
+
+var map = L.map('map');
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  maxZoom: 18,
+  attribution: '&copy; OpenStreetMap contributors'
+}).addTo(map);
+
+var colors = { nm:"#2b7bba", wa:"#e6543c" };
+
+var bounds = [];
+function addLine(subKey, color){
+  var pts = crossings.filter(function(c){return c.sub===subKey;})
+    .sort(function(a,b){return parseFloat(a.mp)-parseFloat(b.mp);})
+    .map(function(c){return [c.lat, c.lon];});
+  L.polyline(pts, {color:color, weight:3, opacity:0.5, dashArray:"4 4"}).addTo(map);
+}
+addLine("nm", colors.nm);
+addLine("wa", colors.wa);
+
+crossings.forEach(function(c){
+  var thru = c.day + c.night;
+  var radius = 5 + thru * 0.7;
+  var m = L.circleMarker([c.lat, c.lon], {
+    radius: radius,
+    color: "#333",
+    weight: 1,
+    fillColor: colors[c.sub],
+    fillOpacity: 0.82
+  }).addTo(map);
+  var subName = c.sub==="nm" ? '<span class="tag tag-nm">North Mountain Sub &mdash; Crozet line</span>'
+                             : '<span class="tag tag-wa">Washington Sub &mdash; south of Crozet</span>';
+  m.bindPopup(
+    '<b>'+c.name+'</b><br>'+subName+
+    '<br>Milepost '+c.mp+
+    '<br><b>'+thru+'</b> through trains/day ('+c.day+' day, '+c.night+' night)'+
+    '<br>Switching: '+c.sw+' &nbsp;|&nbsp; Passenger: '+c.pass+
+    '<br><span style="color:#666;">FRA revised '+c.rev+'</span>'
+  );
+  bounds.push([c.lat, c.lon]);
+});
+
+// Crozet town marker for reference
+var crozet = L.marker([38.0687, -78.7008]).addTo(map);
+crozet.bindPopup("<b>Crozet, VA</b> (town center)");
+bounds.push([38.0687, -78.7008]);
+
+map.fitBounds(bounds, {padding:[60,60]});
+</script>
+</body>
+</html>
